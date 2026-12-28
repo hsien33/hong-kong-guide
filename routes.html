@@ -63,7 +63,7 @@ const groups=[
 [[0,'帝京酒店退房','寄放行李',[]],[1,'倫敦大酒樓','港式早茶',[['walk',[0,1],0]]],[2,'香港科學館','互動展覽',[['taxi',[1,2],'09:30 搭車 → 科學館｜向司機出示尖沙咀科學館道 2 號。']]], [3,'太興 MOKO','燒鵝飯',[['taxi',[2,3],'12:20 搭車 → MOKO｜到新世紀廣場一樓 110–111 號舖。']]], [0,'帝京酒店取行李','14:30 前往機場',[['walk',[3,0],'MOKO → 帝京｜沿相連通道步行回飯店。']],'14:00'],[4,'香港機場','HX282 報到、托運',[['taxi',[0,4],2]]],[5,'譚仔三哥米線','時間充足才吃',[['walk',[4,5],'T2 離境前美食廣場｜最晚 16:50 離店，18:50 起飛，航廈以航空公司通知為準。']]]]];
 const extra={soho0:[22.28415,114.15255],soho1:[22.283988,114.15298],soho2:[22.283495,114.152474],soho3:[22.28256,114.15306],soho4:[22.282349,114.153246],soho5:[22.282195,114.153466],soho6:[22.28202,114.15335],soho7:[22.28175,114.153093],soho8:[22.281734,114.153151],soho9:[22.281375,114.153503],soho10:[22.281575,114.153708],k:[22.3371,114.1791],h:[22.3033,114.1814],adm:[22.279,114.165],ad:[22.2782,114.1655],cwb:[22.2801,114.1844],wc:[22.283,114.1803],b1:[22.2867,114.1503],tst:[22.2976,114.1722],jor:[22.3049,114.1717],ymt:[22.313,114.1705],mk:[22.3191,114.1694]};
 const coords=(d,id)=>typeof id==='string'?extra[id]:ll(rows[d][id][2]),pt=(d,i)=>coords(d,groups[d][i][0]),path=(d,l)=>l[1].map(id=>coords(d,id)),clock=(d,g)=>g[4]||rows[d][g[0]][1].split(' · ')[0];
-let day=1,sel=-1,part=-1,map,paths,pins;
+let day=1,sel=-1,part=-1,map,paths,pins,sohoFocus=false;
 const compact=()=>window.innerWidth<=800,all=()=>day<0,days=()=>all()?[0,1,2,3]:[day],mode=k=>'<span class="mode" style="--line:'+ink[k]+'"><i></i>'+names[k]+'</span>';
 function step(d,l,j){
  let [k,ids,t]=l,[head,,stations,note,...refs]=typeof t==='number'?guide[d][t]:[t.split('｜')[0],k,'',t.split('｜').slice(1).join('｜')];
@@ -73,7 +73,7 @@ function item(d,g,i){
  let [id,title,info,legs]=g,on=i===sel,xy=pt(d,i),target=d===1&&id===9?'些利街 荷李活道 中環至半山自動扶梯':rows[d][id][0],time=clock(d,g);
  return '<div class="item '+(on?'selected':'')+'" id="i'+i+'"><button class="spot" aria-expanded="'+on+'" onclick="if(event.target.closest(\'.num\')){pick('+i+',true);locate()}else{pick('+i+')}"><span class="num" title="放大此站">'+(i+1)+'</span><span><strong>'+title+'</strong><small>'+info+'</small></span><time>'+time+'</time></button>'+(on?'<div class="detail"><div class="controls">'+(legs.length?'<button onclick="leg(-1)">看這段路線</button>':'')+'</div>'+(d===1&&i===5?'<a target="_blank" href="https://www.td.gov.hk/tc/transport_in_hong_kong/pedestrians/hillside_escalator/index.html">運輸署上行時段 ↗</a>':'')+(legs.length?legs.map((l,j)=>step(d,l,j)).join(''):'<p>'+rows[d][id][1].split(' · ')[1]+'</p>')+'<div class="controls"><a class="pill" target="_blank" href="https://www.google.com/maps/search/?api=1&query='+encodeURIComponent('香港 '+target+' '+(target==='Bakehouse'?'中環':target==='華嫂冰室'?'尖沙咀':target==='何洪記'?'機場':target==='樂茶軒'?'大館':target.includes('張保仔')?'尖沙咀公眾碼頭':''))+'">Google Maps ↗</a><a class="pill" target="_blank" href="https://www.google.com/maps/dir/?api=1&destination='+xy.join(',')+(legs.at(-1)?.[0]==='walk'?'&travelmode=walking':'')+'">從目前位置導航 ↗</a></div></div>':'')+'</div>'
 }
-function soho(){if(day!==1)show(1);sel=part=-1;render();fit();if(map)map.fitBounds([4,5,6,7,8].map(i=>pt(1,i)),{padding:[34,32],maxZoom:18,animate:false});by('label').textContent='⑤ 勝香園 → ⑥ 扶梯上行 → ⑦ 蛋撻 → ⑧ 大館 → ⑨ 茶';history.replaceState(null,'','#soho');window.scrollBy(0,by('i4').getBoundingClientRect().top-(compact()?document.querySelector('aside').offsetHeight+6:28))}
+function soho(){if(day!==1)show(1);sohoFocus=true;sel=part=-1;render();fit();if(map){map.fitBounds([4,5,6,7,8].map(i=>pt(1,i)),{padding:[34,32],maxZoom:18,animate:false});markers()}by('label').textContent='⑤ 勝香園 → ⑥ 扶梯上行 → ⑦ 蛋撻 → ⑧ 大館 → ⑨ 茶';history.replaceState(null,'','#soho');window.scrollBy(0,by('i4').getBoundingClientRect().top-(compact()?document.querySelector('aside').offsetHeight+6:28))}
 function render(){
  by('days').innerHTML=['四天',...dates].map((n,i)=>'<button class="'+(day===i-1?'chosen':'')+'" onclick="show('+(i-1)+')">'+n+'</button>').join('');
  by('list').innerHTML=all()?groups.map((gs,d)=>'<button class="overview" onclick="show('+d+')"><span class="num">D'+(d+1)+'</span><span>'+dates[d]+'　'+titles[d]+'<small>'+gs.map(g=>g[1]).join(' → ')+'</small></span></button>').join(''):'<div class="panel"><h2 class="category">'+titles[day]+'　·　點名稱看搭法，點號碼定位</h2>'+(day===1?'<button style="margin:8px 14px" onclick="soho()">放大 ⑤–⑨ · 半山扶梯到大館 ↗</button>':'')+''+groups[day].map((g,i)=>item(day,g,i)).join('')+'</div>';
@@ -82,7 +82,7 @@ function render(){
 }
 function routes(){
  let keys=new Set,lines=[];paths?.clearLayers();
- days().forEach(d=>groups[d].forEach((g,i)=>g[3].forEach((l,j)=>{let k=l[0];keys.add(k);lines.push({d,i,j,k,v:path(d,l),on:sel<0||(day===1&&sel===5&&k==='up')||sel===i&&(part<0||j===part)})})));
+ days().forEach(d=>groups[d].forEach((g,i)=>g[3].forEach((l,j)=>{if(sohoFocus&&(d!==1||i<5||i>8))return;let k=l[0];keys.add(k);lines.push({d,i,j,k,v:path(d,l),on:sel<0||(day===1&&sel===5&&k==='up')||sel===i&&(part<0||j===part)})})));
  by('legend').innerHTML=['east','tuen','red','tram','peak','bus','boat','up','walk','taxi'].filter(k=>keys.has(k)).map(k=>'<span style="--line:'+ink[k]+'"><i style="'+(['walk','taxi'].includes(k)?'border-top-style:dashed':'')+'"></i>'+names[k]+'</span>').join('');
  if(map)lines.sort((a,b)=>Number(a.on)-Number(b.on)||Number(!!railNames[a.k])-Number(!!railNames[b.k])).forEach(({k,v,on,i,j})=>{
  let w=railNames[k]?7:k==='walk'?4:5;
@@ -92,12 +92,12 @@ function routes(){
  return lines.filter(l=>l.on).flatMap(l=>l.v)
 }
 function label(){
- by('loc').hidden=sel<0;by('label').textContent=all()?'四天總覽 · 點日期看各站':sel<0?'點目的地看交通與轉車站':(sel+1)+' · '+groups[day][sel][1]+(part>=0?' ／ '+names[groups[day][sel][3][part][0]]:'')
+ by('loc').hidden=sel<0;by('label').textContent=all()?'四天總覽 · 點日期看各站':sel<0?(sohoFocus?'⑤ 勝香園 → ⑥ 扶梯上行 → ⑦ 蛋撻 → ⑧ 大館 → ⑨ 茶':'點目的地看交通與轉車站'):(sel+1)+' · '+groups[day][sel][1]+(part>=0?' ／ '+names[groups[day][sel][3][part][0]]:'')
 }
 function markers(){
  if(!map)return;pins.clearLayers();let taken=[],size=map.getSize(),items=[];
  if(all())[[0,0],[1,1],[2,2],[3,2]].forEach(([d,i])=>items.push([d,i,'D'+(d+1),pt(d,i)]));
- else groups[day].forEach((g,i)=>items.push([day,i,''+(i+1),pt(day,i)]));
+ else groups[day].forEach((g,i)=>{if(!sohoFocus||(day===1&&i>=4&&i<=8))items.push([day,i,''+(i+1),pt(day,i)])});
  function place(xy,w,h){let origin=map.latLngToContainerPoint(xy),p=origin;
  if(origin.x<0||origin.x>size.x||origin.y<0||origin.y>size.y)return xy;
  for(let n=0;n<250;n++){let rad=10*Math.sqrt(n);p=L.point(Math.max(w/2+2,Math.min(size.x-w/2-2,origin.x+rad*Math.cos(n*2.4))),Math.max(h/2+2,Math.min(size.y-h/2-2,origin.y+rad*Math.sin(n*2.4))));if(!taken.some(([a,b,c])=>Math.abs(p.x-a.x)<(b+w)/2+3&&Math.abs(p.y-a.y)<(h+c)/2+3))break}
@@ -118,11 +118,11 @@ function fit(){
  if(sel>=0&&points.length===0)points=[pt(day,sel)];
  if(points.length)map.fitBounds(points,{padding:[35,38],maxZoom:17,animate:false});markers()
 }
-function show(n){day=n;sel=part=-1;history.replaceState(null,'',n<0?'#all':'#d'+(n+1));render();fit();window.scrollTo(0,0)}
+function show(n){day=n;sohoFocus=false;sel=part=-1;history.replaceState(null,'',n<0?'#all':'#d'+(n+1));render();fit();window.scrollTo(0,0)}
 function reset(){show(day)}
 function locate(){part=-1;routes();label();if(map)map.setView(pt(day,sel),17,{animate:false});markers()}
 function leg(j){part=j;fit()}
-function pick(i,fromMap=false){
+function pick(i,fromMap=false){if(sohoFocus&&(i<4||i>8)){sohoFocus=false;history.replaceState(null,"","#d2")}
  sel=sel===i&&!fromMap?-1:i;part=-1;render();fit();
  if(sel>=0){let el=by('i'+i),y=el.getBoundingClientRect().top-(compact()?document.querySelector('aside').offsetHeight+5:22);window.scrollBy(0,y);if(map&&groups[day][sel][3].length===0)locate()}
 }
